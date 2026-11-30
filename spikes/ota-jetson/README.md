@@ -30,6 +30,7 @@ nothing here ships.
 | `uart-sh.sh` | one command on the box through its console, when its network fails ([below](#the-boxs-console-uart-shsh)) |
 | `e-capsule.sh` | E1–E5: the capsule as the slot switch, rolled back with the slot, and the applier's refusals ([below](#e-the-bootloader-capsule-e-capsulesh)) |
 | `f-powercut.sh` | F: power cuts through the plug during an update ([below](#f-power-cuts-through-the-plug-f-powercutsh)) |
+| `nix-run.sh`, `nixos/` | G: NixOS from a slot, built with jetpack-nixos ([below](#g-nixos-from-a-slot-nixos-nix-runsh)) |
 | `results/` | committed measurements, identifiers redacted ([results/README.md](results/README.md)) |
 | `applier/` | the Jetson applier: the x86 applier's verbs on NVIDIA's boot state |
 | `board/` | the board package: Fjarr's bootloader files, carrier device tree and Stereolabs' pin |
@@ -518,3 +519,61 @@ entered RCM, which one power cycle leaves.
 ```bash
 LAB_DESKTOP_OK=1 spikes/ota-jetson/f-powercut.sh install|set-next|trial|mark-good [count]
 ```
+
+## G: NixOS from a slot (`nixos/`, `nix-run.sh`)
+
+Phase G boots NixOS on 36.5.2 through path (i) (Q10): NVIDIA's root A/B with extlinux in the
+slot, from a Yocto slot, with the same applier. `nixos/` is a flake on
+[jetpack-nixos](https://github.com/anduril/jetpack-nixos) (MIT, pinned at L4T 36.5.2):
+
+| File | What |
+|---|---|
+| `nixos/zedbox-mini.nix` | the board package (`../board/`) as jetpack-nixos takes it: the MB1 pinmux and GPIO patch and Fjarr's MB2 file in the flash script, the carrier device tree compiled against NVIDIA's includes |
+| `nixos/lab.nix` | what the Yocto image gives a slot: `/dev/fjarr/root` from `BootChainOsCurrent` (the Yocto initrd's `booted-slot-is`), a root that never comes up resetting warm, `/data` and the ESP, the lab's host keys, key and console login, `/etc/nv_boot_control.conf`, the dead-man, the applier and its units with the Yocto health check; `system.build.fjarrSlot`, the slot's ext4 labelled `fjarr_<version>` |
+| `nixos/flake.nix` | `zedbox-cross`, built on x86 for aarch64; the board and lab pieces as path inputs under `/work` |
+| `nix-run.sh` | the spike's Nix: a pinned container, the store in `out/nix` |
+
+`mkswu.sh` packs the slot like a Yocto release, its root from `MKSWU_ROOT` and the kernel
+partitions from a 36.5.2 flash package (L4TLauncher's fallback only):
+
+```bash
+spikes/ota-jetson/nix-run.sh sh -c 'cd nixos && nix build -o /work/out/nix-slot-2.0 \
+  .#nixosConfigurations.zedbox-cross.config.system.build.fjarrSlot'
+MKSWU_ROOT=spikes/ota-jetson/out$(readlink spikes/ota-jetson/out/nix-slot-2.0) \
+  spikes/ota-jetson/mkswu.sh 2.0 <a 36.5.2 tegraflash package>
+LAB_DESKTOP_OK=1 D3_NEW=2.0 spikes/ota-jetson/d3.sh setup|ab|health|badroot
+```
+
+Not the product's slot: jetpack-nixos's `setup-jetson-efi-variables` is off (below), the console
+logs root in, and the slot carries the lab's identity.
+
+**Measured** (2026-11-20 and 2026-11-30):
+
+- The build: the first cross build, from an empty store at 3 cores, took 225 min, nearly all of it the
+  L4T kernel's full module set and NVIDIA's out-of-tree modules; a change to the lab's modules
+  rebuilds the slot in 1–3 min. A native build under emulation was not measured.
+- On the box: D3's `ab`, `badroot` and `health` from Yocto 1.0 in slot A to NixOS 2.0 in slot B all
+  passed, each NixOS boot 43–44 s to ssh; the applier's `state`, `mark-good` and `rollback-now` work on
+  NixOS unchanged. From a committed NixOS slot, `reboot --force forced-recovery` entered RCM
+  (20 s), and a power cycle came back on NixOS. `badroot` fell back in 3.5 min, three warm
+  resets of an initrd that cannot mount its root.
+- Found on the way, fixed in `nixos/lab.nix`:
+  - The first trial never found its root: a rewritten `booted-slot-is` read the variable with
+    `hexdump -s 4`, and efivarfs files cannot seek. The slot now uses the Yocto script, which
+    reads it whole.
+  - That trial then waited in the initrd's emergency mode, feeding the watchdog, so it never
+    fell back: D4's live hang, from userspace. The initrd now resets 30 s into emergency mode.
+  - The applier kept `#!/bin/bash`, which NixOS lacks: `patchShebangs` finds no target bash in
+    a cross build.
+  - The Yocto health check sets an FHS `PATH`; the slot drops it.
+  - jetpack-nixos's `setup-jetson-efi-variables` deletes `BootChainFwStatus`, the record of a
+    failed capsule, and rewrites `TegraPlatformCompatSpec` with jetpack-nixos's board name
+    (`p3509-a02-p3767-0000`) where the Yocto chain wrote `zedbox-mini-orin-nx16`: capsules are
+    matched against it. The applier owns both, so the lab slot turns the unit off; a product
+    slot needs the board name and the applier's ownership settled.
+  - The slot image's ext4 UUID is make-ext4-fs's fixed one: two NixOS slots would share it.
+    Nothing mounts by UUID today.
+- **A way out without the button**, for a slot that hangs alive with one boot entry: a power
+  cycle, `s` at UEFI's prompt for the Shell on the console, then the switch `rollback-now`
+  makes (`dmpstore -d BootChainFwStatus`, `setvar BootChainFwNext … -bs -rt -nv =00000000`,
+  `reset`). It brought the first trial back to Yocto in slot A.

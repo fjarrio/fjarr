@@ -1289,7 +1289,24 @@ with that line deleted.
   never 1.2 committed without its trial). `set-next` and `mark-good` finish
   faster than the plug switches off, so their half-done states stay tested
   off the box only. The capsule's cuts wait for E (Q4).
-- NixOS through L4TLauncher from a slot, with rollback and RCM (G): pending.
+- NixOS through L4TLauncher from a slot, with rollback and RCM (G,
+  2026-11-20 and 2026-11-30): **passed**. A jetpack-nixos flake (L4T
+  36.5.2) builds the slot from the same board package; release 2.0, its
+  root a NixOS system in an ext4 labelled `fjarr_2.0`, went into slot B from
+  Yocto 1.0 through the same applier and SWUpdate package. D3's `ab`,
+  `health` and `badroot` all passed, each NixOS boot 43–44 s to ssh, and a
+  committed NixOS slot entered RCM by software and came back on itself. The
+  first cross build took 225 min from an empty store, nearly all of it the
+  L4T kernel and NVIDIA's modules; a change to the slot's own modules
+  rebuilds it in minutes. Two lessons for path (i). The slot's initrd must
+  reset when its root never comes up: NixOS's emergency mode waits for a
+  person and keeps the watchdog fed, so the first trial hung (D4's live
+  hang) until UEFI's Shell on the console made `rollback-now`'s switch. And
+  jetpack-nixos's own boot service rewrites `TegraPlatformCompatSpec`, which
+  capsules are matched against, and deletes the record of a failed capsule:
+  the applier must own both, so the lab slot turns it off. The firmware
+  flash from the flake and the applier built in the flake, with the install
+  cuts, remain.
 - Flash, install and capsule times: pending.
 
 **After measuring**, two ADRs are planned: one on the Jetson boot path and

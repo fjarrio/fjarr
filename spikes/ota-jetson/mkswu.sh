@@ -2,7 +2,7 @@
 # mkswu.sh: the signed SWUpdate package of one Jetson slot image, for the applier (D3).
 # spec: docs/32-fleet-ota.md#jetson-test-image; applier/README.md, "The SWUpdate package"
 #
-#   [MKSWU_CAP=<capsule>] [MKSWU_FLASHED=<dir>] mkswu.sh <version> [<the version's .tegraflash.tar.gz>]
+#   [MKSWU_CAP=<capsule>] [MKSWU_FLASHED=<dir>] [MKSWU_ROOT=<ext4>] mkswu.sh <version> [<the version's .tegraflash.tar.gz>]
 #
 # The package carries the slot's three parts, taken from the image's own flash package so they
 # are what a flash writes: the ext4 root (labelled fjarr_<version>, zstd), the Android boot image
@@ -12,6 +12,11 @@
 # image trusts .lab/swu.crt), as on x86. Out: out/swu/<version>/fjarr_<version>.swu and
 # fjarr_<version>.fw (the L4T version of the firmware the release runs on), the applier's release
 # directory.
+#
+# MKSWU_ROOT takes the slot's root from another ext4 image, labelled fjarr_<version> all the same:
+# phase G's NixOS slot (nixos/, system.build.fjarrSlot). The kernel partitions still come from the
+# package: they are only L4TLauncher's fallback when the slot's extlinux.conf cannot be loaded,
+# and with a NixOS root that fallback fails, so the slot's retries end on the other slot.
 #
 # With MKSWU_CAP, the release carries that bootloader capsule as fjarr_<version>.cap, which the
 # applier stages when the other chain needs it (E). A capsule writes the QSPI, so it must hold
@@ -52,7 +57,13 @@ mkdir -p "$w"
 pkg=$(readlink -f "$pkg")
 dtb=$(tar -tzf "$pkg" | sed -n 's|^\./||; /^tegra234-.*-zedbox-mini\.dtb$/p' | head -n 1)
 [[ -n $dtb ]] || { echo "mkswu.sh: no kernel device tree in $pkg" >&2; exit 1; }
-tar -C "$w" --sparse -xzf "$pkg" fjarr-spike-image.ext4 boot.img "$dtb"
+if [[ -n ${MKSWU_ROOT:-} ]]; then
+  [[ -s $MKSWU_ROOT ]] || { echo "mkswu.sh: no root image $MKSWU_ROOT" >&2; exit 2; }
+  tar -C "$w" -xzf "$pkg" boot.img "$dtb"
+  cp --sparse=always "$(readlink -f "$MKSWU_ROOT")" "$w/fjarr-spike-image.ext4"
+else
+  tar -C "$w" --sparse -xzf "$pkg" fjarr-spike-image.ext4 boot.img "$dtb"
+fi
 
 # The root must be the version it claims: the applier checks the written slot's label.
 label=$(/sbin/dumpe2fs -h "$w/fjarr-spike-image.ext4" 2>/dev/null | sed -n 's/^Filesystem volume name: *//p')

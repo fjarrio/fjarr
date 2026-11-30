@@ -1,0 +1,174 @@
+{
+  "nodes": {
+    "applier": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794951331,
+        "narHash": "sha256-ZM+tBda/A8oGg4nAwFrMrr0YjU40qf9EZFzhB6q7NrU=",
+        "path": "/work/applier",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/applier",
+        "type": "path"
+      }
+    },
+    "base": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794616984,
+        "narHash": "sha256-yI3fnToZUscmIozbw1+g+vOhxbva2CWK0QZYvQqRWyw=",
+        "path": "/work/yocto/meta-fjarr-spike/recipes-core/fjarr-spike-base/files",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/yocto/meta-fjarr-spike/recipes-core/fjarr-spike-base/files",
+        "type": "path"
+      }
+    },
+    "board": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792271603,
+        "narHash": "sha256-fVlVy3OgAovRvpjmiEEulET50yuUUoqYm07bqoIM6mk=",
+        "path": "/work/board",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/board",
+        "type": "path"
+      }
+    },
+    "cuda-legacy": {
+      "inputs": {
+        "flake-parts": [
+          "jetpack",
+          "cuda-legacy"
+        ],
+        "nixpkgs": [
+          "jetpack",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1779836515,
+        "narHash": "sha256-X/AwJZeTjxetRM7JG2BXeffKa1PIg/uo8AP5TX/+kb0=",
+        "owner": "nixos-cuda",
+        "repo": "cuda-legacy",
+        "rev": "baf22622e1114bb36412e5cebe2303f302edb882",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos-cuda",
+        "repo": "cuda-legacy",
+        "type": "github"
+      }
+    },
+    "jetpack": {
+      "inputs": {
+        "cuda-legacy": "cuda-legacy",
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1795051236,
+        "narHash": "sha256-u5Rq04Egw7fLot5AQuLh3PpdRv1v0EkX/ZNinHGR6o8=",
+        "owner": "anduril",
+        "repo": "jetpack-nixos",
+        "rev": "139921fb0778f4107be75c74edf9f13902dc17e6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anduril",
+        "repo": "jetpack-nixos",
+        "rev": "139921fb0778f4107be75c74edf9f13902dc17e6",
+        "type": "github"
+      }
+    },
+    "lab-id": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794951818,
+        "narHash": "sha256-H0/scMaDlAkJlKnOwHJ7f/hOye930ZxPl0PfS1QLQT0=",
+        "path": "/work/.lab/yocto",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/.lab/yocto",
+        "type": "path"
+      }
+    },
+    "lab-swu-crt": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792228641,
+        "narHash": "sha256-mhqZ6/Q0pQ70glNdKyF2EoGELog4ImRQESHAmIwmzE8=",
+        "path": "/work/.lab/swu.crt",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/.lab/swu.crt",
+        "type": "path"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1782535326,
+        "narHash": "sha256-ZeRxu4yn6shd3SNF5ZUQb4r7BaVo1zBKMjRhfoNSBmw=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "714a5f8c4ead6b31148d829288440ed033ccc041",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "rescue": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792228511,
+        "narHash": "sha256-2M4g9HPTg2PcZlDfpz9kGBoq5OJn6Zj1m66kedy3nCE=",
+        "path": "/work/rescue/rootfs/usr/sbin",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/rescue/rootfs/usr/sbin",
+        "type": "path"
+      }
+    },
+    "root": {
+      "inputs": {
+        "applier": "applier",
+        "base": "base",
+        "board": "board",
+        "jetpack": "jetpack",
+        "lab-id": "lab-id",
+        "lab-swu-crt": "lab-swu-crt",
+        "nixpkgs": [
+          "jetpack",
+          "nixpkgs"
+        ],
+        "rescue": "rescue",
+        "slot-root": "slot-root"
+      }
+    },
+    "slot-root": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792228180,
+        "narHash": "sha256-EPBRAgS4usTzZE3I5kV0Jb1w0uiLVe1+hmhQesbMvb4=",
+        "path": "/work/yocto/meta-fjarr-spike/recipes-core/fjarr-slot-root/files",
+        "type": "path"
+      },
+      "original": {
+        "path": "/work/yocto/meta-fjarr-spike/recipes-core/fjarr-slot-root/files",
+        "type": "path"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
